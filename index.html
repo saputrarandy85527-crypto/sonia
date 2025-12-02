@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kuis Kesehatan dalam kehidupan sehari hari</title>
+<style>
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg,#7b1fa2,#9c27b0);
+    margin:0;padding:20px;color:#fff;
+  }
+  .container{
+    max-width:900px;margin:auto;background:#fff;color:#333;
+    padding:25px;border-radius:15px;
+    box-shadow:0 6px 14px rgba(0,0,0,0.3);
+  }
+  h1,h2{text-align:center;color:#7b1fa2;}
+  label{display:block;margin:10px 0;font-weight:bold;}
+  input{width:100%;padding:8px;border:2px solid #9c27b0;border-radius:8px;}
+  .hidden{display:none;}
+  .question{font-size:20px;font-weight:bold;margin-bottom:15px;}
+  button{
+    padding:10px 18px;margin:6px;font-size:15px;
+    border:none;border-radius:8px;cursor:pointer;transition:0.3s;
+  }
+  #trueBtn{background:#8e24aa;color:#fff;}
+  #falseBtn{background:#d81b60;color:#fff;}
+  #nextBtn{background:#3949ab;color:#fff;}
+  #backBtn{background:#607d8b;color:#fff;}
+  #retryBtn,#restartBtn{background:#388e3c;color:#fff;}
+  #exitBtn{background:#e53935;color:#fff;}
+  #feedback{font-weight:bold;margin:12px 0;font-size:17px;min-height:40px;}
+  .progress{height:18px;width:100%;background:#eee;border-radius:10px;margin:15px 0;overflow:hidden;}
+  .progress-bar{height:100%;background:#8e24aa;width:0%;transition:width 0.3s;}
+  #controlButtons{text-align:center;margin-top:15px;}
+  #timerBox{
+    text-align:center;
+    font-size:20px;
+    font-weight:bold;
+    color:#7b1fa2;
+    margin-bottom:10px;
+  }
+  table{width:100%;border-collapse:collapse;margin-top:15px;}
+  th,td{border:1px solid #ccc;padding:8px;text-align:left;}
+  th{background:#9c27b0;color:white;}
+  tr:nth-child(even){background:#f3e5f5;}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Kuis Kesehatan dalam kehidupan sehari-hari 😷</h1>
+
+  <!-- Form Biodata -->
+  <div id="biodataForm">
+    <label>Nama: <input type="text" id="nama"></label>
+    <label>Kelas: <input type="text" id="kelas"></label>
+    <label>Sekolah: <input type="text" id="sekolah"></label>
+    <button onclick="startQuiz()">Mulai Kuis 🩺</button>
+  </div>
+
+  <!-- Area Kuis -->
+  <div id="quizArea" class="hidden">
+    <div id="timerBox">⏳ Waktu: 30 detik</div>
+
+    <div id="progressText"></div>
+    <div class="progress"><div id="progressBar" class="progress-bar"></div></div>
+    <div class="question" id="questionText"></div>
+
+    <button id="trueBtn" onclick="answer(true)">✅ Benar</button>
+    <button id="falseBtn" onclick="answer(false)">❌ Salah</button>
+
+    <div id="feedback"></div>
+
+    <div id="controlButtons">
+      <button id="backBtn" onclick="backQuestion()">⬅️ Kembali</button>
+      <button id="nextBtn" onclick="nextQuestion()">➡️ Lanjut</button>
+      <button id="exitBtn" onclick="exitQuiz()">❌ Keluar</button>
+    </div>
+  </div>
+
+  <!-- Hasil -->
+  <div id="resultArea" class="hidden">
+    <h2>🏁 Hasil Akhir Kuis Kesehatan</h2>
+    <p id="studentInfo"></p>
+    <p id="scoreText"></p>
+    <p id="grade"></p>
+    <h3>📋 Semua Soal & Jawaban:</h3>
+    <div id="summary"></div>
+
+    <button id="retryBtn" onclick="retryQuiz()">🔄 Ulangi & Acak Soal Lagi</button>
+    <button id="restartBtn" onclick="restartToForm()">🏠 Kembali ke Awal</button>
+  </div>
+
+  <!-- Suara -->
+  <audio id="soundCorrect" src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg"></audio>
+  <audio id="soundWrong" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"></audio>
+</div>
+
+<script>
+const questions=[
+  {q:"☀️ Paparan sinar matahari pagi membantu tubuh menghasilkan vitamin D.",a:true,exp:"Sinar UVB membantu produksi vitamin D di kulit."},
+  {q:"🥤 Minum air putih minimal 2 liter per hari penting untuk fungsi organ tubuh.",a:true,exp:"Air membantu sirkulasi dan metabolisme."},
+  {q:"🍟 Makanan cepat saji lebih sehat dari makanan rumahan.",a:false,exp:"Tinggi lemak dan natrium."},
+  {q:"🩸 Olahraga menurunkan kolesterol jahat.",a:true,exp:"Meningkatkan HDL dan menurunkan LDL."},
+  {q:"💊 Antibiotik boleh diminum tanpa resep dokter.",a:false,exp:"Dapat menyebabkan resistensi bakteri."},
+  {q:"🧠 Kurang tidur seminggu bisa menurunkan memori hingga 40%.",a:true,exp:"Berpengaruh pada hippocampus."},
+  {q:"😴 Tidur ideal orang dewasa adalah 4 jam.",a:false,exp:"Idealnya 7–9 jam."},
+  {q:"🥦 Sayur hijau membantu detoks tubuh.",a:true,exp:"Mengandung serat & klorofil."},
+  {q:"🚬 Merokok hanya berbahaya jika banyak.",a:false,exp:"1 batang pun berbahaya."},
+  {q:"💧 Terlalu banyak minum air bisa sebabkan keracunan air.",a:true,exp:"Disebut hiponatremia."},
+  {q:"🏃 Olahraga meningkatkan daya tahan tubuh.",a:true,exp:"Meningkatkan imun."},
+  {q:"🍫 Cokelat hitam baik untuk jantung.",a:true,exp:"Mengandung flavonoid."},
+  {q:"🍔 Lemak trans baik untuk jantung.",a:false,exp:"Berbahaya bagi jantung."},
+  {q:"📱 Ponsel sebelum tidur mengganggu kualitas tidur.",a:true,exp:"Cahaya biru menghambat melatonin."},
+  {q:"🍶 Susu mengandung semua nutrisi.",a:false,exp:"Tidak mengandung vit C & serat."},
+  {q:"🥗 Diet ekstrem aman dilakukan.",a:false,exp:"Berbahaya bagi metabolisme."},
+  {q:"💉 Vaksin membantu tubuh kebal.",a:true,exp:"Merangsang antibodi."},
+  {q:"🍻 Alkohol meningkatkan tekanan darah.",a:true,exp:"Memicu vasokonstriksi."},
+  {q:"🦷 Menyikat gigi mencegah penyakit jantung.",a:true,exp:"Kesehatan mulut berpengaruh."},
+  {q:"📚 Stres ringan meningkatkan fokus.",a:true,exp:"Adrenalin naik."},
+  {q:"🧴 Tabir surya hanya perlu saat panas.",a:false,exp:"UV tetap ada walau mendung."},
+  {q:"🍉 Semangka cocok untuk hidrasi.",a:true,exp:"92% air."},
+  {q:"💻 Duduk lama meningkatkan risiko penyakit.",a:true,exp:"Risiko jantung meningkat."},
+  {q:"☕ Kafein selalu buruk.",a:false,exp:"Dalam jumlah kecil baik."},
+  {q:"🧂 Garam berlebih sebabkan hipertensi.",a:true,exp:"Natrium tinggi menaikkan tekanan darah."},
+  {q:"🍕 Sarapan tidak penting.",a:false,exp:"Sangat penting."},
+  {q:"🍵 Teh hijau mengandung antioksidan.",a:true,exp:"Mengandung katekin."},
+  {q:"🧃 Minuman rendah kalori selalu sehat.",a:false,exp:"Mengandung pemanis buatan."},
+  {q:"🚶 Jalan kaki turunkan risiko stroke.",a:true,exp:"Melancarkan aliran darah."},
+  {q:"💆 Meditasi menjaga tekanan darah.",a:true,exp:"Mengurangi stres."}
+];
+
+let current=0,score=0,shuffled=[],answers=[];
+let timer=30;
+let timerInterval=null;
+
+function shuffle(a){return a.sort(()=>Math.random()-0.5);}
+
+function startQuiz(){
+  shuffled=shuffle([...questions]);
+  current=0;score=0;answers=[];
+  document.getElementById("biodataForm").classList.add("hidden");
+  document.getElementById("quizArea").classList.remove("hidden");
+  startTimer();
+  showQuestion();
+}
+
+function startTimer(){
+  timer=30;
+  document.getElementById("timerBox").innerText="⏳ Waktu: "+timer+" detik";
+
+  clearInterval(timerInterval);
+  timerInterval=setInterval(()=>{
+    timer--;
+    document.getElementById("timerBox").innerText="⏳ Waktu: "+timer+" detik";
+
+    if(timer<=0){
+      clearInterval(timerInterval);
+      nextQuestion();
+    }
+  },1000);
+}
+
+function showQuestion(){
+  startTimer();
+  const q=shuffled[current];
+  document.getElementById("questionText").innerText=q.q;
+  document.getElementById("feedback").innerText="";
+  document.getElementById("progressText").innerText=`Soal ${current+1} dari ${shuffled.length}`;
+  document.getElementById("progressBar").style.width=((current)/shuffled.length*100)+"%";
+}
+
+function answer(a){
+  const q=shuffled[current];
+  const benar=(a===q.a);
+
+  if(benar){
+    score++;
+    soundCorrect.play();
+    document.getElementById("feedback").innerText="✅ Benar! "+q.exp;
+  }else{
+    soundWrong.play();
+    document.getElementById("feedback").innerText="❌ Salah. "+q.exp;
+  }
+
+  answers[current]={...q,user:a};
+}
+
+function nextQuestion(){
+  clearInterval(timerInterval);
+  if(current<shuffled.length-1){current++;showQuestion();}
+  else showResult();
+}
+
+function backQuestion(){
+  if(current>0){
+    current--;
+    showQuestion();
+  }
+}
+
+function exitQuiz(){
+  clearInterval(timerInterval);
+  document.getElementById("quizArea").classList.add("hidden");
+  document.getElementById("biodataForm").classList.remove("hidden");
+}
+
+function showResult(){
+  clearInterval(timerInterval);
+  document.getElementById("quizArea").classList.add("hidden");
+  document.getElementById("resultArea").classList.remove("hidden");
+
+  const percent=((score/shuffled.length)*100).toFixed(1);
+  const grade=percent>=85?"A":percent>=70?"B":percent>=55?"C":"D";
+
+  document.getElementById("studentInfo").innerText=
+    `Nama: ${nama.value}, Kelas: ${kelas.value}, Sekolah: ${sekolah.value}`;
+
+  document.getElementById("scoreText").innerText=`Skor Anda: ${score}/${shuffled.length} (${percent}%)`;
+  document.getElementById("grade").innerText=`Nilai: ${grade}`;
+
+  let html="<table><tr><th>No</th><th>Pertanyaan</th><th>Jawaban Anda</th><th>Jawaban Benar</th><th>Penjelasan</th></tr>";
+  shuffled.forEach((x,i)=>{
+    const userAns=answers[i]?answers[i].user:null;
+    const ya=userAns===null?"(Tidak dijawab)":userAns?"Benar":"Salah";
+    const yb=x.a?"Benar":"Salah";
+    const mark=userAns===x.a?"✅":"❌";
+    html+=`<tr><td>${i+1}</td><td>${x.q}</td><td>${mark} ${ya}</td><td>${yb}</td><td>${x.exp}</td></tr>`;
+  });
+  html+="</table>";
+  document.getElementById("summary").innerHTML=html;
+}
+
+function retryQuiz(){
+  clearInterval(timerInterval);
+
+  current=0;
+  score=0;
+  answers=[];
+  shuffled=shuffle([...questions]);
+
+  document.getElementById("resultArea").classList.add("hidden");
+  document.getElementById("quizArea").classList.remove("hidden");
+
+  startTimer();
+  showQuestion();
+}
+
+function restartToForm(){
+  clearInterval(timerInterval);
+  document.getElementById("resultArea").classList.add("hidden");
+  document.getElementById("biodataForm").classList.remove("hidden");
+}
+</script>
+</body>
+</html>
